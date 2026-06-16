@@ -1,0 +1,100 @@
+name: Neon Smoke Test
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: neon-smoke-test
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke_api:
+    name: API Neon smoke test
+    runs-on: ubuntu-latest
+    env:
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID_API }}
+      BRANCH_NAME: smoke-api-${{ github.run_id }}
+
+    steps:
+      - name: Check config
+        run: |
+          test -n "$NEON_PROJECT_ID" || {
+            echo "Missing repository variable: NEON_PROJECT_ID_API" >&2
+            exit 1
+          }
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create Neon branch
+        id: create_branch
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ env.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch_name: ${{ env.BRANCH_NAME }}
+
+      - name: Install psql
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Run API migrations
+        run: npm run db:migrate:api
+        env:
+          DATABASE_URL: ${{ steps.create_branch.outputs.db_url }}
+
+      - name: Delete Neon branch
+        if: always() && steps.create_branch.outputs.branch_id != ''
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ env.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: ${{ env.BRANCH_NAME }}
+
+  smoke_web:
+    name: Web Neon smoke test
+    runs-on: ubuntu-latest
+    env:
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID_WEB }}
+      BRANCH_NAME: smoke-web-${{ github.run_id }}
+
+    steps:
+      - name: Check config
+        run: |
+          test -n "$NEON_PROJECT_ID" || {
+            echo "Missing repository variable: NEON_PROJECT_ID_WEB" >&2
+            exit 1
+          }
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create Neon branch
+        id: create_branch
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ env.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch_name: ${{ env.BRANCH_NAME }}
+
+      - name: Install psql
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Run Web migrations
+        run: npm run db:migrate:web
+        env:
+          DATABASE_URL: ${{ steps.create_branch.outputs.db_url }}
+
+      - name: Delete Neon branch
+        if: always() && steps.create_branch.outputs.branch_id != ''
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ env.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: ${{ env.BRANCH_NAME }}

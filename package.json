@@ -1,0 +1,12 @@
+{
+  "name": "neon-psql-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "db:migrate:api": "npm --workspace @repo/db-api run migrate",
+    "db:migrate:web": "npm --workspace @repo/db-web run migrate",
+    "db:migrate:all": "npm run db:migrate:api && npm run db:migrate:web"
+  }
+}

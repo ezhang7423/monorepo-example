@@ -1,0 +1,57 @@
+name: Neon Preview DB - API
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+    paths:
+      - "packages/db-api/**"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/run-psql-migrations.sh"
+      - ".github/workflows/neon-api-preview.yml"
+
+concurrency:
+  group: neon-api-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  neon_api_preview:
+    name: API Neon preview
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        if: github.event.action != 'closed'
+        uses: actions/checkout@v4
+
+      - name: Create Neon branch
+        if: github.event.action != 'closed'
+        id: create_branch
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID_API }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch_name: api-pr-${{ github.event.pull_request.number }}
+
+      - name: Install psql
+        if: github.event.action != 'closed'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Run API migrations
+        if: github.event.action != 'closed'
+        run: npm run db:migrate:api
+        env:
+          DATABASE_URL: ${{ steps.create_branch.outputs.db_url }}
+
+      - name: Delete Neon branch
+        if: github.event.action == 'closed'
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID_API }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: api-pr-${{ github.event.pull_request.number }}

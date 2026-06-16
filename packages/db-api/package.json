@@ -1,0 +1,7 @@
+{
+  "name": "@repo/db-api",
+  "private": true,
+  "scripts": {
+    "migrate": "../../scripts/run-psql-migrations.sh migrations"
+  }
+}
